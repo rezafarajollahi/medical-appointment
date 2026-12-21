@@ -1,6 +1,12 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from .managers import (
+    DoctorAvailabilityManager,
+    DoctorProfileManager,
+    DoctorTimeOffManager,
+    SpecialtyManager,
+)
 
 
 class Specialty(models.Model):
@@ -30,6 +36,7 @@ class Specialty(models.Model):
         verbose_name="زمان ایجاد",
         auto_now_add=True,
     )
+    objects = SpecialtyManager()
 
     class Meta:
         verbose_name = "تخصص"
@@ -129,6 +136,7 @@ class DoctorProfile(models.Model):
         verbose_name="آخرین ویرایش",
         auto_now=True,
     )
+    objects = DoctorProfileManager()
 
     class Meta:
         verbose_name = "پروفایل پزشک"
@@ -207,6 +215,7 @@ class DoctorAvailability(models.Model):
         verbose_name="زمان ایجاد",
         auto_now_add=True,
     )
+    objects = DoctorAvailabilityManager()
 
     class Meta:
         verbose_name = "برنامه حضور پزشک"
@@ -308,6 +317,7 @@ class DoctorTimeOff(models.Model):
         verbose_name="زمان ایجاد",
         auto_now_add=True,
     )
+    objects = DoctorTimeOffManager()
 
     class Meta:
         verbose_name = "عدم حضور پزشک"

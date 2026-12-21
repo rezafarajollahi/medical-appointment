@@ -66,4 +66,21 @@
 {% empty %}
   <p class="text-muted">هنوز نظری ثبت نشده است.</p>
 {% endfor %}
+
+{% if recent_doctors %}
+<hr class="my-4">
+<h2 class="h6 mb-3">🕘 پزشک‌هایی که اخیراً مشاهده کرده‌اید</h2>
+<div class="row g-2">
+  {% for item in recent_doctors %}
+    <div class="col-6 col-md-3">
+      <a href="{% url 'doctors:detail' item.pk %}" class="text-decoration-none">
+        <div class="card card-hover p-3 text-center h-100">
+          <div class="fw-bold text-dark small">{{ item }}</div>
+          <div class="small text-muted">{{ item.specialty.name }}</div>
+        </div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
 {% endblock %}

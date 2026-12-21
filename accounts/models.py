@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from .managers import PatientProfileManager, UserManager
 
 
 class User(AbstractUser):
@@ -44,6 +45,7 @@ class User(AbstractUser):
         verbose_name="آخرین ویرایش",
         auto_now=True,
     )
+    objects = UserManager()
 
     REQUIRED_FIELDS = ["email"]
 
@@ -102,6 +104,7 @@ class PatientProfile(models.Model):
         max_length=15,
         blank=True,
     )
+    objects = PatientProfileManager()
 
     created_at = models.DateTimeField(
         verbose_name="زمان ایجاد",

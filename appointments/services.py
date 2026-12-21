@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta
 
 from django.core.exceptions import ValidationError
@@ -7,6 +8,8 @@ from django.utils import timezone
 from doctors.models import DoctorProfile
 
 from .models import Appointment, AppointmentNotification
+
+logger = logging.getLogger("appointments")
 
 BOOKING_WINDOW_DAYS = 14
 
@@ -39,6 +42,7 @@ def _overlaps(start_a, end_a, start_b, end_b):
 
 def get_free_slots(doctor, start_date=None, days=BOOKING_WINDOW_DAYS):
     if doctor.visit_duration <= 0:
+        logger.warning(f"doctor {doctor.pk} has invalid visit_duration")
         return []
 
     now = local_now()
@@ -118,6 +122,7 @@ def get_free_slots(doctor, start_date=None, days=BOOKING_WINDOW_DAYS):
                 }
             )
 
+    logger.debug(f"free slots for doctor {doctor.pk}: {len(result)} days found")
     return result
 
 
@@ -136,12 +141,22 @@ def is_slot_free(doctor, day, start_time):
 
 @transaction.atomic
 def book_appointment(patient, doctor, day, start_time, description=""):
+    logger.info(
+        f"booking attempt: patient={patient.pk} doctor={doctor.pk} "
+        f"date={day} time={start_time}"
+    )
+
     doctor = DoctorProfile.objects.select_for_update().get(pk=doctor.pk)
 
     if not (doctor.is_active and doctor.is_verified):
+        logger.warning(f"booking failed: doctor {doctor.pk} not bookable")
         raise BookingError("این پزشک در حال حاضر قابل نوبت‌دهی نیست.")
 
     if not is_slot_free(doctor, day, start_time):
+        logger.warning(
+            f"booking failed: slot taken doctor={doctor.pk} "
+            f"date={day} time={start_time}"
+        )
         raise BookingError(
             "این زمان دیگر آزاد نیست. لطفاً زمان دیگری انتخاب کنید."
         )
@@ -162,6 +177,7 @@ def book_appointment(patient, doctor, day, start_time, description=""):
         .exists()
     )
     if has_conflict:
+        logger.warning(f"booking failed: patient {patient.pk} has conflict on {day}")
         raise BookingError("شما در این زمان نوبت دیگری دارید.")
 
     appointment = Appointment(
@@ -177,6 +193,7 @@ def book_appointment(patient, doctor, day, start_time, description=""):
     try:
         appointment.full_clean()
     except ValidationError as error:
+        logger.warning(f"booking validation failed: {error.messages}")
         raise BookingError(" ".join(error.messages))
 
     appointment.save()
@@ -187,6 +204,10 @@ def book_appointment(patient, doctor, day, start_time, description=""):
         notification_type=AppointmentNotification.NotificationType.CONFIRMATION,
     )
 
+    logger.info(
+        f"booked: appointment={appointment.pk} patient={patient.pk} "
+        f"doctor={doctor.pk} date={day} time={start_time}"
+    )
     return appointment
 
 
@@ -207,7 +228,10 @@ def can_cancel(appointment):
 
 @transaction.atomic
 def cancel_appointment(appointment, reason=""):
+    logger.info(f"cancel attempt: appointment={appointment.pk}")
+
     if not can_cancel(appointment):
+        logger.warning(f"cancel failed: appointment={appointment.pk} not cancellable")
         raise BookingError("این نوبت قابل لغو نیست.")
 
     appointment.status = Appointment.Status.CANCELLED
@@ -221,4 +245,8 @@ def cancel_appointment(appointment, reason=""):
         notification_type=AppointmentNotification.NotificationType.CANCELLATION,
     )
 
+    logger.info(
+        f"cancelled: appointment={appointment.pk} "
+        f"patient={appointment.patient_id} reason={reason[:50]}"
+    )
     return appointment

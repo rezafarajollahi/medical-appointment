@@ -2,8 +2,12 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-
 from doctors.models import DoctorProfile
+from .managers import (
+    AppointmentManager,
+    AppointmentNotificationManager,
+    ReviewManager,
+)
 
 
 class Appointment(models.Model):
@@ -73,6 +77,7 @@ class Appointment(models.Model):
         verbose_name="آخرین ویرایش",
         auto_now=True,
     )
+    objects = AppointmentManager()
 
     class Meta:
         verbose_name = "نوبت"
@@ -183,6 +188,7 @@ class Review(models.Model):
         verbose_name="آخرین ویرایش",
         auto_now=True,
     )
+    objects = ReviewManager()
 
     class Meta:
         verbose_name = "نظر"
@@ -289,6 +295,7 @@ class AppointmentNotification(models.Model):
         verbose_name="زمان ایجاد",
         auto_now_add=True,
     )
+    objects = AppointmentNotificationManager()
 
     class Meta:
         verbose_name = "پیام نوبت"

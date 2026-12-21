@@ -139,3 +139,62 @@ LOGIN_REDIRECT_URL = "accounts:dashboard"
 LOGOUT_REDIRECT_URL = "home"
 
 MESSAGE_TAGS = {message_constants.ERROR: "danger"}
+
+LOGS_DIR = BASE_DIR / "logs"
+LOGS_DIR.mkdir(exist_ok=True)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{levelname} {asctime} {module} {message}",
+            "style": "{",
+        },
+        "simple": {
+            "format": "{levelname} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "simple",
+        },
+        "accounts_file": {
+            "class": "logging.FileHandler",
+            "filename": LOGS_DIR / "accounts.log",
+            "formatter": "verbose",
+            "encoding": "utf-8",
+        },
+        "doctors_file": {
+            "class": "logging.FileHandler",
+            "filename": LOGS_DIR / "doctors.log",
+            "formatter": "verbose",
+            "encoding": "utf-8",
+        },
+        "appointments_file": {
+            "class": "logging.FileHandler",
+            "filename": LOGS_DIR / "appointments.log",
+            "formatter": "verbose",
+            "encoding": "utf-8",
+        },
+    },
+    "loggers": {
+        "accounts": {
+            "handlers": ["console", "accounts_file"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "doctors": {
+            "handlers": ["console", "doctors_file"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "appointments": {
+            "handlers": ["console", "appointments_file"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}

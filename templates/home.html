@@ -15,6 +15,27 @@
   </div>
 </div>
 
+{% if recent_doctors %}
+<div class="page-head">
+  <h2 class="h5">🕘 بازدیدهای اخیر شما</h2>
+  <a href="{% url 'doctors:list' %}" class="btn btn-sm btn-outline-primary">مشاهده همه</a>
+</div>
+<div class="row g-3 mb-4">
+  {% for doctor in recent_doctors %}
+    <div class="col-6 col-md-3">
+      <div class="card card-hover h-100 text-center p-3">
+        <div class="avatar-circle mx-auto mb-2" style="width:48px;height:48px;font-size:1.1rem;">
+          {{ doctor.user.first_name|slice:":1"|default:"پ" }}
+        </div>
+        <div class="fw-bold small">{{ doctor }}</div>
+        <div class="small text-muted mb-2">{{ doctor.specialty.name }}</div>
+        <a href="{% url 'doctors:detail' doctor.pk %}" class="btn btn-sm btn-outline-primary">مشاهده</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
 <div class="page-head">
   <h2 class="h5">تخصص‌ها</h2>
   <a href="{% url 'doctors:list' %}" class="btn btn-sm btn-outline-primary">مشاهده همه پزشکان</a>

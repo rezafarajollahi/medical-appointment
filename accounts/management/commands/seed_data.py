@@ -23,6 +23,15 @@ SPECIALTIES = [
     ("کودکان", "pediatrics"),
     ("ارتوپدی", "orthopedics"),
     ("چشم‌پزشکی", "ophthalmology"),
+    ("زنان و زایمان", "gynecology"),
+    ("مغز و اعصاب", "neurology"),
+    ("داخلی", "internal"),
+    ("گوش و حلق و بینی", "ent"),
+    ("روانپزشکی", "psychiatry"),
+    ("دندانپزشکی", "dentistry"),
+    ("گوارش", "gastroenterology"),
+    ("ریه", "pulmonology"),
+    ("اورولوژی", "urology"),
 ]
 
 DOCTORS = [
