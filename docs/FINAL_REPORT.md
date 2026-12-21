@@ -1,179 +1,228 @@
 # گزارش نهایی پروژه نوبت‌دهی آنلاین پزشکی (۳.۵)
-درس برنامه‌نویسی وب - Django + PostgreSQL
+درس برنامه‌نویسی وب — Django + PostgreSQL
 
-## ۱. معرفی پروژه
-سامانه نوبت‌دهی آنلاین پزشکی برای مشاهده پزشکان، جستجو بر اساس نام و تخصص،
-مشاهده زمان‌های آزاد، دریافت و لغو نوبت، ثبت نظر و مدیریت برنامه حضور پزشک.
+## ۱. مشخصات پروژه
+- عنوان: سامانه نوبت‌دهی آنلاین پزشکی
+- تکنولوژی: Python، Django، PostgreSQL، Bootstrap، jdatetime
+- اپلیکیشن‌ها: accounts، doctors، appointments
+- نقش‌ها: بیمار، پزشک، مدیر سیستم
+- ریپو: شاخه main شامل کد + بکاپ + همین گزارش
 
-تکنولوژی‌ها: Python، Django، PostgreSQL، Bootstrap، Vazirmatn، jdatetime، Fetch/AJAX
+## ۲. معرفی سیستم و نقش‌ها
+این سامانه برای دریافت نوبت از پزشکان و متخصصان است.
 
-## ۲. نقش‌های سیستم
-- بیمار: جستجو، مشاهده پزشک و زمان آزاد، رزرو و لغو نوبت، داشبورد من، ثبت نظر
-- پزشک: تکمیل پروفایل، تعریف ساعات حضور و عدم حضور، مشاهده نوبت‌ها و اطلاعات بیمار، ثبت نتیجه
-- مدیر سیستم: تایید پزشک (is_verified)، مدیریت تخصص‌ها، مدیریت کاربران (از /admin/)
+**بیمار:** مشاهده و جستجوی پزشک، مشاهده زمان آزاد، دریافت و لغو نوبت، داشبورد من، ثبت نظر.
+
+**پزشک:** تکمیل مشخصات و تخصص، تعریف ساعات حضور و عدم حضور، مشاهده نوبت‌ها و اطلاعات بیمار، ثبت نتیجه ویزیت.
+
+**مدیر سیستم:** تایید پزشک با `is_verified`، مدیریت تخصص‌ها و کاربران از `/admin/`.
 
 ## ۳. وب‌اپلیکیشن‌ها
 | اپ | مسئولیت |
 |---|---|
 | accounts | کاربر سفارشی، نقش، پروفایل بیمار، ثبت‌نام، ورود، فعال‌سازی ایمیل، گروه‌ها |
-| doctors | تخصص، پروفایل پزشک، برنامه حضور، عدم حضور، لیست و جزئیات پزشک، API جستجو |
+| doctors | تخصص، پروفایل پزشک، برنامه حضور، عدم حضور، لیست و جزئیات، API جستجو |
 | appointments | رزرو و لغو نوبت، نظر، پیام نوبت، داشبورد بیمار، نوبت‌های پزشک |
 
-## ۴. نمودار فرآیندهای سیستم
-- نمودارهای فاز ۱: `docs/phase1/process-*.md` و `er-diagram.md`
-- نمودارهای UML تحویل استاد: `docs/uml/`
-  - `use_case.png` : تعامل هر ۳ نقش با سیستم
-  - `activity1_availability.png` : تعریف ساعات حضور
-  - `activity2_book.png` : دریافت نوبت
-  - `activity3_cancel.png` : لغو نوبت
-  - `activity4_review.png` : ثبت امتیاز و نظر
-- هر Activity دارای Swimlane بیمار/پزشک و سیستم، لوزی تصمیم، مسیر خطا و شروع/پایان است.
+## ۴. نمودار فرآیندهای وب‌سایت
+
+### ۴.۱ فرآیند تعریف ساعات حضور پزشک
+```mermaid
+flowchart TD
+    S1([شروع]) --> A1[ورود پزشک به بخش برنامه حضور]
+    A1 --> B1[ثبت روز و ساعات حضور]
+    B1 --> C1{بازه معتبر است؟}
+    C1 -- خیر --> E1[نمایش خطای بازه نامعتبر]
+    E1 --> B1
+    C1 -- بله --> D1{تداخل دارد؟}
+    D1 -- بله --> E2[نمایش خطای تداخل زمانی]
+    E2 --> B1
+    D1 -- خیر --> F1[ذخیره و پیام موفقیت]
+    F1 --> T1([پایان])
+```
+
+### ۴.۲ فرآیند دریافت نوبت توسط بیمار
+```mermaid
+flowchart TD
+    S2([شروع]) --> A2[انتخاب پزشک]
+    A2 --> B2{پزشک فعال و تاییدشده؟}
+    B2 -- خیر --> E3[خطای عدم دسترسی]
+    E3 --> T2a([پایان])
+    B2 -- بله --> C2[محاسبه زمان آزاد]
+    C2 --> D2{زمان آزاد هست؟}
+    D2 -- خیر --> E4[پیام نبود زمان]
+    E4 --> T2b([پایان])
+    D2 -- بله --> F2[انتخاب و تایید زمان توسط بیمار]
+    F2 --> G2{زمان هنوز آزاد؟}
+    G2 -- خیر --> E5[خطای رزرو شدن]
+    E5 --> F2
+    G2 -- بله --> H2{بیمار تداخل دارد؟}
+    H2 -- بله --> E6[خطای تداخل نوبت]
+    E6 --> F2
+    H2 -- خیر --> I2[ثبت نوبت و پیام تایید]
+    I2 --> T2([پایان])
+```
+
+### ۴.۳ فرآیند لغو نوبت
+```mermaid
+flowchart TD
+    S3([شروع]) --> A3[انتخاب نوبت و تایید لغو]
+    A3 --> B3{مال همین بیمار؟}
+    B3 -- خیر --> E7[خطای عدم دسترسی]
+    E7 --> T3a([پایان])
+    B3 -- بله --> C3{قابل لغو است؟}
+    C3 -- خیر --> E8[خطای وضعیت نامعتبر]
+    E8 --> T3b([پایان])
+    C3 -- بله --> D3{زمان نگذشته؟}
+    D3 -- خیر --> E9[خطای گذشته بودن]
+    E9 --> T3c([پایان])
+    D3 -- بله --> F3[لغو و آزادسازی زمان]
+    F3 --> G3[ثبت پیام لغو]
+    G3 --> T3([پایان])
+```
+
+### ۴.۴ فرآیند ثبت امتیاز و نظر
+```mermaid
+flowchart TD
+    S4([شروع]) --> A4[انتخاب نوبت و ثبت نظر]
+    A4 --> B4{مال همین بیمار؟}
+    B4 -- خیر --> E10[خطای عدم دسترسی]
+    E10 --> T4a([پایان])
+    B4 -- بله --> C4{تکمیل شده؟}
+    C4 -- خیر --> E11[خطای تکمیل نشدن]
+    E11 --> T4b([پایان])
+    C4 -- بله --> D4{قبلا نظر داده؟}
+    D4 -- بله --> E12[خطای تکراری]
+    E12 --> T4c([پایان])
+    D4 -- خیر --> F4{امتیاز 1 تا 5؟}
+    F4 -- خیر --> E13[خطای امتیاز]
+    E13 --> T4d([پایان])
+    F4 -- بله --> G4[ذخیره نظر]
+    G4 --> T4([پایان])
+```
 
 ## ۵. توضیح فرآیندها به تفکیک وب‌اپلیکیشن
 
 ### ۵.۱ accounts
-۱. ثبت‌نام بیمار/پزشک: ساخت کاربر با is_active=False
-۲. ارسال لینک فعال‌سازی به ایمیل (در توسعه در ترمینال چاپ می‌شود)
-۳. باز کردن لینک `/accounts/activate/<uid>/<token>/` و فعال شدن + عضویت در گروه
-۴. ورود با نام کاربری و رمز. کاربر غیرفعال پیام «هنوز فعال نشده» می‌گیرد.
-۵. تکمیل پروفایل بیمار.
+1. ثبت‌نام بیمار/پزشک با `SignUpForm` و ساخت کاربر `is_active=False`
+2. ارسال لینک فعال‌سازی به ایمیل. در محیط توسعه در ترمینال چاپ می‌شود.
+3. باز کردن لینک `activate`، فعال شدن، عضویت در گروه، لاگین خودکار
+4. ورود با `LoginForm`. کاربر غیرفعال پیام فعال‌نشده می‌گیرد.
+5. تکمیل پروفایل بیمار با `PatientProfileForm`
 
 ### ۵.۲ doctors
-۱. صفحه اصلی: جستجو + تخصص‌ها + بازدیدهای اخیر (سشن)
-۲. لیست پزشکان: فقط bookable یعنی فعال + تاییدشده + کاربر فعال
-۳. جستجوی زنده با AJAX بدون رفرش + صفحه‌بندی ۶ تایی
-۴. جزئیات پزشک: اطلاعات مطب، زمان آزاد ۱۴ روز آینده، نظرات
-۵. پنل پزشک: آمار، نوبت‌های امروز، ویرایش مشخصات، برنامه حضور و عدم حضور
+1. صفحه اصلی: جستجو + تخصص‌ها + بازدیدهای اخیر از سشن
+2. لیست پزشکان: فقط `bookable` یعنی فعال + تاییدشده + کاربر فعال
+3. جستجوی زنده با Fetch بدون رفرش + صفحه‌بندی ۶ تایی
+4. جزئیات پزشک: اطلاعات مطب، زمان آزاد ۱۴ روز آینده، نظرات
+5. پنل پزشک: آمار، نوبت امروز، ویرایش مشخصات، برنامه حضور و عدم حضور
 
 ### ۵.۳ appointments
-۱. رزرو: انتخاب ساعت -> صفحه تایید -> بررسی مجدد آزاد بودن + تراکنش + قفل ردیف پزشک
-۲. جلوگیری از رزرو تکراری با UniqueConstraint روی doctor+date+start (به‌جز لغوشده)
-۳. جلوگیری از تداخل نوبت خود بیمار
-۴. لغو: فقط نوبت آینده و متعلق به خود بیمار، سپس آزادسازی ساعت
-۵. نظر: فقط برای نوبت completed و فقط یک بار، امتیاز ۱ تا ۵
-۶. پزشک: مشاهده نوبت‌ها در ۴ تب امروز/پیش‌رو/گذشته/لغوشده + ثبت completed/no_show
+1. رزرو: انتخاب ساعت، صفحه تایید، بررسی مجدد، تراکنش + قفل ردیف پزشک
+2. جلوگیری از تکراری با `UniqueConstraint` روی دکتر + تاریخ + ساعت به‌جز لغوشده
+3. جلوگیری از تداخل نوبت خود بیمار
+4. لغو فقط برای نوبت آینده متعلق به خود بیمار، بعد آزادسازی ساعت
+5. نظر فقط برای `completed` و فقط یک بار، امتیاز ۱ تا ۵
+6. پزشک: ۴ تب امروز/پیش‌رو/گذشته/لغوشده + ثبت `completed` و `no_show`
 
-## ۶. مدل‌ها و روابط
-- User (سفارشی): username، email یکتا، phone، national_id، role=patient/doctor
-- PatientProfile: ۱ به ۱ با User، تاریخ تولد، جنسیت، توضیح پزشکی
-- Specialty: نام، slug، is_active
-- DoctorProfile: ۱ به ۱ با User، * به ۱ با Specialty، کد نظام پزشکی یکتا، آدرس مطب، هزینه، مدت ویزیت، is_verified، is_active
-- DoctorAvailability: * به ۱ با DoctorProfile، weekday شنبه=۰، ساعت شروع/پایان، اعتبار اختیاری، کنترل تداخل در clean
-- DoctorTimeOff: * به ۱ با DoctorProfile، تاریخ + ساعت اختیاری (خالی = کل روز)
-- Appointment: * به ۱ با User بیمار (PROTECT برای دکتر)، تاریخ، شروع/پایان، status، دلیل لغو، ایندکس دکتر+تاریخ
-- Review: ۱ به ۱ با Appointment، rating ۱ تا ۵، فقط برای completed
-- AppointmentNotification: * به ۱ با Appointment و User، نوع confirmation/reminder/cancellation
+## ۶. مدل‌ها و روابط بین آنها
 
-رابطه کلیدی: User مرکز کاربران، DoctorProfile مرکز برنامه، Appointment حلقه اتصال بیمار-پزشک-نظر-پیام است.
+| مدل | اپ | فیلدهای کلیدی | رابطه |
+|---|---|---|---|
+| User | accounts | username، email یکتا، role | سفارشی با `AUTH_USER_MODEL` |
+| PatientProfile | accounts | تاریخ تولد، جنسیت، توضیح پزشکی | ۱ به ۱ با User |
+| Specialty | doctors | نام، slug، is_active | ۱ به * با DoctorProfile |
+| DoctorProfile | doctors | کد نظام پزشکی، آدرس مطب، هزینه، مدت ویزیت، is_verified | ۱ به ۱ با User |
+| DoctorAvailability | doctors | weekday، شروع/پایان، اعتبار | * به ۱ با DoctorProfile |
+| DoctorTimeOff | doctors | تاریخ، ساعت اختیاری | * به ۱ با DoctorProfile |
+| Appointment | appointments | تاریخ، شروع/پایان، status، دلیل لغو | * به ۱ با بیمار و پزشک |
+| Review | appointments | rating، comment | ۱ به ۱ با Appointment |
+| AppointmentNotification | appointments | نوع، کانال، وضعیت | * به ۱ با Appointment و User |
 
-## ۷. Manager ها و دلیل تعریف
-دلیل کلی: حذف کوئری تکراری از ویوها، خوانایی، امنیت (عدم نمایش پزشک تاییدنشده).
+```mermaid
+erDiagram
+    USER ||--o| PATIENT_PROFILE : has
+    USER ||--o| DOCTOR_PROFILE : has
+    SPECIALTY ||--o{ DOCTOR_PROFILE : includes
+    DOCTOR_PROFILE ||--o{ DOCTOR_AVAILABILITY : defines
+    DOCTOR_PROFILE ||--o{ DOCTOR_TIME_OFF : has
+    DOCTOR_PROFILE ||--o{ APPOINTMENT : receives
+    USER ||--o{ APPOINTMENT : books
+    APPOINTMENT ||--o| REVIEW : has
+    APPOINTMENT ||--o{ APPOINTMENT_NOTIFICATION : generates
+```
 
-| Manager | متدهای مهم | دلیل |
+نکته کلیدی: `Appointment` حلقه اتصال بیمار، پزشک، نظر و پیام است. ایندکس روی دکتر + تاریخ برای سرعت دارد.
+
+## ۷. معرفی Manager ها و دلیل تعریف آنها
+دلیل کلی: حذف کوئری تکراری از ویو، خوانایی، امنیت.
+
+| Manager | متد مهم | دلیل |
 |---|---|---|
-| UserManager | patients()، doctors()، active() | جدا کردن بیمار/پزشک فعال |
-| PatientProfileManager | with_medical_notes()، complete() | گزارش پزشکی |
-| SpecialtyManager | active() | فقط تخصص فعال در فرم و سایت |
-| DoctorProfileManager | bookable()، with_avg_rating()، search() | شرط اصلی نمایش + جستجو + میانگین امتیاز |
-| DoctorAvailabilityManager | active()، for_doctor()، overlapping() | برنامه پزشک + کنترل تداخل |
-| DoctorTimeOffManager | upcoming()، for_doctor()، on_date() | فقط عدم حضور آینده |
-| AppointmentManager | upcoming()، past()، today()، for_patient()، for_doctor()، cancellable() | تب‌های نوبت + بهینه select_related |
-| ReviewManager | visible()، for_doctor()، average_for_doctor() | فقط نظر قابل نمایش |
-| AppointmentNotificationManager | pending()، failed()، for_recipient() | صف ارسال پیام |
+| UserManager | patients، doctors، active | جدا کردن بیمار/پزشک فعال |
+| PatientProfileManager | with_medical_notes | گزارش پزشکی |
+| SpecialtyManager | active | فقط تخصص فعال |
+| DoctorProfileManager | bookable، with_avg_rating، search | شرط نمایش + جستجو + امتیاز |
+| DoctorAvailabilityManager | for_doctor، overlapping | برنامه پزشک + کنترل تداخل |
+| DoctorTimeOffManager | upcoming، on_date | فقط مرخصی آینده |
+| AppointmentManager | upcoming، past، today، for_patient، for_doctor، cancellable | تب‌ها + بهینه select_related |
+| ReviewManager | visible، for_doctor | فقط نظر قابل نمایش |
+| AppointmentNotificationManager | pending، failed | صف پیام |
 
 مثال: `DoctorProfile.objects.bookable()` و `Appointment.objects.upcoming()`
 
-## ۸. View های تعریف‌شده
-| اپ | View | آدرس | دسترسی | کار |
-|---|---|---|---|---|
-| doctors | home | / | همه | صفحه اصلی + سرچ + تخصص |
-| doctors | doctor_list | /doctors/ | همه | لیست + سرچ + Pagination + سشن/کوکی |
-| doctors | doctor_search_api | /doctors/api/search/ | همه | JSON برای AJAX |
-| doctors | doctor_detail | /doctors/<id>/ | همه | جزئیات + زمان آزاد + نظر |
-| doctors | dashboard | /doctors/panel/ | پزشک + view_appointment | آمار و نوبت امروز |
-| doctors | profile_edit | /doctors/panel/profile/ | پزشک + change_doctorprofile | تکمیل مشخصات |
-| doctors | schedule | /doctors/panel/schedule/ | پزشک + view_availability | نمایش برنامه |
-| doctors | availability_create/delete | .../schedule/... | پزشک + add/delete | افزودن/حذف بازه |
-| doctors | timeoff_create/delete | .../time-off/... | پزشک + add/delete | ثبت/حذف مرخصی |
-| appointments | book | /appointments/book/... | بیمار + add_appointment | تایید و ثبت نوبت |
-| appointments | patient_dashboard | /appointments/dashboard/ | بیمار + view_appointment | آمار + نوبت بعدی |
-| appointments | my_appointments | /appointments/mine/ | بیمار + view_appointment | جدول نوبت‌ها |
-| appointments | cancel | /appointments/<id>/cancel/ | بیمار + change_appointment | لغو با دلیل |
-| appointments | review_create | /appointments/<id>/review/ | بیمار + add_review | ثبت نظر |
-| appointments | doctor_appointments | /appointments/doctor/ | پزشک + view_appointment | ۴ تب نوبت |
-| appointments | doctor_appointment_detail | /appointments/doctor/<id>/ | پزشک + view_appointment | جزئیات + بیمار |
-| appointments | update_status | /appointments/doctor/<id>/status/ | پزشک + change_appointment | completed/no_show |
-| accounts | signup_patient/doctor | /accounts/signup/... | مهمان | ثبت‌نام + ایمیل فعال‌سازی |
-| accounts | activate | /accounts/activate/... | مهمان | فعال‌سازی با توکن |
-| accounts | patient_profile_edit | /accounts/profile/ | بیمار + change_patientprofile | پروفایل بیمار |
-| accounts | login/logout/dashboard | /accounts/... | - | ورود استاندارد جنگو |
+## ۸. معرفی View های تعریف شده
+| View | آدرس | دسترسی | کار |
+|---|---|---|---|
+| home | / | همه | صفحه اصلی |
+| doctor_list | /doctors/ | همه | لیست + سرچ + Pagination |
+| doctor_search_api | /doctors/api/search/ | همه | JSON برای AJAX |
+| doctor_detail | /doctors/id/ | همه | جزئیات + زمان آزاد |
+| dashboard | /doctors/panel/ | پزشک | آمار و نوبت امروز |
+| profile_edit | /doctors/panel/profile/ | پزشک | تکمیل مشخصات |
+| schedule | /doctors/panel/schedule/ | پزشک | برنامه حضور |
+| availability_create/delete | .../schedule/... | پزشک | افزودن/حذف بازه |
+| timeoff_create/delete | .../time-off/... | پزشک | مرخصی |
+| book | /appointments/book/... | بیمار | ثبت نوبت |
+| patient_dashboard | /appointments/dashboard/ | بیمار | آمار + نوبت بعدی |
+| my_appointments | /appointments/mine/ | بیمار | جدول نوبت‌ها |
+| cancel | /appointments/id/cancel/ | بیمار | لغو |
+| review_create | /appointments/id/review/ | بیمار | ثبت نظر |
+| doctor_appointments | /appointments/doctor/ | پزشک | ۴ تب نوبت |
+| doctor_appointment_detail | /appointments/doctor/id/ | پزشک | جزئیات + بیمار |
+| update_status | /appointments/doctor/id/status/ | پزشک | completed/no_show |
+| signup_patient/doctor | /accounts/signup/... | مهمان | ثبت‌نام |
+| activate | /accounts/activate/... | مهمان | فعال‌سازی |
+| patient_profile_edit | /accounts/profile/ | بیمار | پروفایل |
 
-## ۹. Form ها
-SignUpForm، LoginForm (پیام فعال‌نشده)، PatientProfileForm، DoctorProfileForm،
-DoctorAvailabilityForm، DoctorTimeOffForm، DoctorSearchForm، BookingForm، CancelForm، ReviewForm
+## ۹. موارد فاز ۳ و ۴
+- Session: پزشک اخیر، آخرین جستجو، آخرین نوبت، تب پزشک
+- Cookie سی روزه: شمارش بازدید، آخرین پزشک، کل رزرو
+- Logging: سه لاگر جدا در `logs/`
+- Email: فعال‌سازی با توکن، `is_active=False` تا کلیک
+- Permission: گروه patient و doctor + دکوراتور
+- Pagination: هر صفحه ۶ پزشک
+- AJAX: Fetch در `/` و `/doctors/`
+- داشبورد: جدا برای بیمار و پزشک
+- تست: ۴۲ تست، `python manage.py test` باید OK بده
+- تمپلیت: ارث‌بری + include + تاریخ شمسی + اعداد فارسی
 
-## ۱۰. Session و Cookie
-| کلید | نوع | کاربرد |
-|---|---|---|
-| recently_viewed_doctors | سشن | ۵ پزشک اخیر برای بازدیدهای اخیر |
-| last_search | سشن | آخرین جستجو |
-| last_booking_id | سشن | آخرین نوبت ثبت‌شده در نشست |
-| bookings_this_session | سشن | شمارش رزرو نشست |
-| doctor_scope | سشن | ماندن تب نوبت پزشک |
-| home_visits | کوکی ۳۰ روزه | شمارش بازدید خانه |
-| doctor_list_visits | کوکی ۳۰ روزه | شمارش بازدید لیست |
-| last_doctor_id | کوکی ۳۰ روزه | آخرین پزشک دیده‌شده |
-| bookings_total | کوکی ۳۰ روزه | کل رزروهای مرورگر |
-
-نمایش اضافه حذف شده و فقط «بازدیدهای اخیر» به شکل حرفه‌ای مانده است.
-کوکی‌ها از F12 > Application > Cookies قابل مشاهده‌اند.
-
-## ۱۱. Logging
-۳ لاگر جدا: accounts، doctors، appointments
-خروجی: ترمینال + `logs/accounts.log` + `logs/doctors.log` + `logs/appointments.log`
-رزرو/لغو/ورود با INFO، تلاش ناموفق و تداخل با WARNING ثبت می‌شود.
-فایل‌های log در gitignore هستند و روی گیت نمی‌روند.
-
-## ۱۲. تایید با ایمیل
-- EMAIL_BACKEND=console برای نمایش در ترمینال
-- توکن با PasswordResetTokenGenerator سفارشی
-- کاربر جدید is_active=False، بعد از کلیک فعال + عضو گروه + لاگین خودکار
-
-## ۱۳. Permission
-- ۲ گروه: patient و doctor با دستور `setup_groups`
-- عضویت خودکار در activate و seed_data
-- دکوراتورهای patient_permission_required و doctor_profile_permission_required
-- بیمار به پنل پزشک و پزشک به داشبورد بیمار دسترسی ندارد.
-
-## ۱۴. Pagination و AJAX
-- Paginator هر صفحه ۶ پزشک
-- API: `/doctors/api/search/?q=&specialty=&page=` خروجی JSON
-- Fetch در `/` و `/doctors/` با debounce ۴۰۰ms، بدون رفرش
-- مدرک: تب Network مرورگر درخواست api/search
-
-## ۱۵. داشبورد اختصاصی
-- پزشک: شمارش پیش‌رو و کل + نوبت امروز
-- بیمار جدید: شمارش پیش‌رو/انجام‌شده/لغوشده + کارت نوبت بعدی + بازدید اخیر
-
-## ۱۶. بهینه‌سازی تمپلیت
-- ارث‌بری از base.html، استایل جدا `static/css/style.css`
-- include برای form_fields، doctor_card، pagination
-- تاریخ شمسی با jdatetime + فیلتر jalali_date/jalali_full/fa_digits
-- اعداد فارسی، کوئری بهینه با select_related و annotate
-
-## ۱۷. تست‌ها
-۴۲ تست در ۳ فایل accounts/tests.py، doctors/tests.py، appointments/tests.py
-پوشش: منیجر، گروه، ثبت‌نام و فعال‌سازی، لاگین فعال/غیرفعال، دسترسی،
-رزرو موفق، رزرو تکراری، تداخل بیمار، پزشک تاییدنشده، لغو، نظر،
-Pagination، API، سشن/کوکی، داشبوردها.
-اجرا: `python manage.py test` -> OK
-
-## ۱۸. نحوه اجرا
+## ۱۰. نحوه اجرا
 ```bash
 pip install -r requirements.txt
-# ساخت دیتابیس medical_appointment_db و کاربر medical_user در PostgreSQL
 python manage.py migrate
 python manage.py seed_data
 python manage.py setup_groups
 python manage.py createsuperuser
 python manage.py runserver
+```
+
+## ۱۱. کاربران تستی
+رمز همه: `Test@12345`
+بیمار: patient1, patient2, patient3
+پزشک تاییدشده: dr_ahmadi, dr_karimi, dr_mousavi
+پزشک تاییدنشده برای تست: dr_rahimi
+
+## ۱۲. بکاپ
+- `backup/db_backup_phase1.sql` تا `db_backup_phase4.sql`
+- کد + بکاپ + همین گزارش روی شاخه main
