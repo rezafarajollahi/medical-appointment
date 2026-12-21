@@ -6,32 +6,40 @@
 {% block content %}
 <div class="card mb-4">
   <div class="card-body">
-    <h1 class="h4">{{ doctor }}</h1>
-    <p class="mb-1">تخصص: {{ doctor.specialty.name }}</p>
-    <p class="mb-1">شماره نظام پزشکی: {{ doctor.medical_code|fa_digits }}</p>
-    {% if doctor.clinic_name %}<p class="mb-1">مطب: {{ doctor.clinic_name }}</p>{% endif %}
-    <p class="mb-1">آدرس: {{ doctor.clinic_address }}</p>
-    {% if doctor.clinic_phone %}<p class="mb-1">تلفن: {{ doctor.clinic_phone|fa_digits }}</p>{% endif %}
-    <p class="mb-1">
-      هزینه ویزیت: {{ doctor.visit_fee|floatformat:0|fa_digits }} تومان
-      | مدت ویزیت: {{ doctor.visit_duration|fa_digits }} دقیقه
-    </p>
-    {% if doctor.avg_rating %}
-      <p class="mb-1">میانگین امتیاز: {{ doctor.avg_rating|floatformat:1|fa_digits }} از ۵</p>
-    {% endif %}
-    {% if doctor.bio %}<p class="mt-2">{{ doctor.bio|linebreaksbr }}</p>{% endif %}
+    <div class="d-flex gap-3 align-items-start">
+      <div class="avatar-circle" style="width:72px;height:72px;font-size:1.8rem;">
+        {{ doctor.user.first_name|slice:":1"|default:"پ" }}
+      </div>
+      <div class="flex-grow-1">
+        <h1 class="h4 fw-bold mb-1">{{ doctor }}</h1>
+        <span class="badge bg-primary mb-1">{{ doctor.specialty.name }}</span>
+        {% if doctor.avg_rating %}
+          <span class="badge bg-warning text-dark">★ {{ doctor.avg_rating|floatformat:1|fa_digits }} از ۵</span>
+        {% endif %}
+        <div class="row mt-2 small">
+          <div class="col-md-6 mb-1">🆔 نظام پزشکی: {{ doctor.medical_code|fa_digits }}</div>
+          {% if doctor.clinic_name %}<div class="col-md-6 mb-1">🏥 {{ doctor.clinic_name }}</div>{% endif %}
+          <div class="col-12 mb-1">📍 {{ doctor.clinic_address }}</div>
+          {% if doctor.clinic_phone %}<div class="col-md-6 mb-1">📞 {{ doctor.clinic_phone|fa_digits }}</div>{% endif %}
+          <div class="col-md-6 mb-1">💰 {{ doctor.visit_fee|floatformat:0|fa_digits }} تومان | ⏱ {{ doctor.visit_duration|fa_digits }} دقیقه</div>
+        </div>
+        {% if doctor.bio %}<p class="mt-2 mb-0 text-muted">{{ doctor.bio|linebreaksbr }}</p>{% endif %}
+      </div>
+    </div>
   </div>
 </div>
 
-<h2 class="h5">زمان‌های آزاد دو هفته آینده</h2>
+<div class="page-head">
+  <h2 class="h5">🗓 زمان‌های آزاد دو هفته آینده</h2>
+</div>
 
 {% for day in days %}
   <div class="card mb-2">
     <div class="card-body">
-      <strong>{{ day.date|jalali_full|fa_digits }}</strong>
+      <strong>📅 {{ day.date|jalali_full|fa_digits }}</strong>
       <div class="d-flex flex-wrap gap-2 mt-2">
         {% for slot in day.slots %}
-          <a class="btn btn-outline-success btn-sm"
+          <a class="btn btn-outline-success btn-sm slot-btn"
              href="{% url 'appointments:book' doctor.pk day.url_date slot.url_time %}">
             {{ slot.start|time:"H:i"|fa_digits }}
           </a>
@@ -43,14 +51,16 @@
   <p class="alert alert-warning">در حال حاضر زمان آزادی برای این پزشک وجود ندارد.</p>
 {% endfor %}
 
-<h2 class="h5 mt-4">نظرات بیماران</h2>
-
+<h2 class="h5 mt-4 mb-3">💬 نظرات بیماران</h2>
 {% for review in reviews %}
   <div class="card mb-2">
     <div class="card-body">
-      <strong>{{ review.appointment.patient.first_name }}</strong>
-      - امتیاز {{ review.rating|fa_digits }} از ۵
-      {% if review.comment %}<p class="mb-0 mt-1">{{ review.comment }}</p>{% endif %}
+      <div class="d-flex justify-content-between align-items-center">
+        <strong>{{ review.appointment.patient.first_name }} {{ review.appointment.patient.last_name }}</strong>
+        <span class="badge bg-success">{{ review.rating|fa_digits }} از ۵ ★</span>
+      </div>
+      {% if review.comment %}<p class="mb-1 mt-2">{{ review.comment }}</p>{% endif %}
+      <small class="text-muted">{{ review.created_at|jalali_date|fa_digits }}</small>
     </div>
   </div>
 {% empty %}

@@ -4,41 +4,57 @@
 {% block title %}نوبت‌های من{% endblock %}
 
 {% block content %}
-<h1 class="h4 mb-3">نوبت‌های من</h1>
+<div class="page-head">
+  <h1 class="h4">🎫 نوبت‌های من</h1>
+  <a href="{% url 'doctors:list' %}" class="btn btn-sm btn-outline-primary">+ رزرو نوبت جدید</a>
+</div>
 
-<table class="table table-striped bg-white">
-  <thead>
-    <tr>
-      <th>پزشک</th><th>تخصص</th><th>تاریخ</th><th>ساعت</th><th>وضعیت</th><th></th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for appointment in appointments %}
-      <tr>
-        <td>{{ appointment.doctor }}</td>
-        <td>{{ appointment.doctor.specialty.name }}</td>
-        <td>{{ appointment.appointment_date|jalali_date|fa_digits }}</td>
-        <td>{{ appointment.start_time|time:"H:i"|fa_digits }}</td>
-        <td>{{ appointment.get_status_display }}</td>
-        <td>
-          {% if appointment.can_cancel %}
-            <a class="btn btn-outline-danger btn-sm"
-               href="{% url 'appointments:cancel' appointment.pk %}">لغو</a>
-          {% endif %}
-          {% if appointment.can_review %}
-            <a class="btn btn-outline-primary btn-sm"
-               href="{% url 'appointments:review' appointment.pk %}">ثبت نظر</a>
-          {% endif %}
-        </td>
-      </tr>
-    {% empty %}
-      <tr>
-        <td colspan="6" class="text-muted">
-          هنوز نوبتی ندارید.
-          <a href="{% url 'doctors:list' %}">مشاهده پزشکان</a>
-        </td>
-      </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>پزشک</th><th>تخصص</th><th>تاریخ</th><th>ساعت</th><th>وضعیت</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appointment in appointments %}
+          <tr>
+            <td class="fw-bold">{{ appointment.doctor }}</td>
+            <td><span class="badge bg-primary-subtle text-primary">{{ appointment.doctor.specialty.name }}</span></td>
+            <td class="fw-bold">{{ appointment.appointment_date|jalali_date|fa_digits }}</td>
+            <td>{{ appointment.start_time|time:"H:i"|fa_digits }}</td>
+            <td>
+              {% if appointment.status == "cancelled" %}
+                <span class="badge bg-danger">{{ appointment.get_status_display }}</span>
+              {% elif appointment.status == "completed" %}
+                <span class="badge bg-success">{{ appointment.get_status_display }}</span>
+              {% elif appointment.status == "confirmed" %}
+                <span class="badge bg-primary">{{ appointment.get_status_display }}</span>
+              {% elif appointment.status == "pending" %}
+                <span class="badge bg-warning text-dark">{{ appointment.get_status_display }}</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ appointment.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="d-flex gap-1">
+              {% if appointment.can_cancel %}
+                <a class="btn btn-outline-danger btn-sm" href="{% url 'appointments:cancel' appointment.pk %}">لغو</a>
+              {% endif %}
+              {% if appointment.can_review %}
+                <a class="btn btn-outline-primary btn-sm" href="{% url 'appointments:review' appointment.pk %}">⭐ ثبت نظر</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-muted p-4">
+              هنوز نوبتی نداری. <a href="{% url 'doctors:list' %}">مشاهده پزشکان</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}

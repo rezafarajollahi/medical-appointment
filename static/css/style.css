@@ -1,0 +1,252 @@
+@import url("https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css");
+
+:root {
+  --med-blue: #0d47a1;
+  --med-light: #1976d2;
+  --med-teal: #00acc1;
+  --med-bg: #f2f6fb;
+  --med-card-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+body {
+  font-family: "Vazirmatn", "Tahoma", sans-serif;
+  background: var(--med-bg);
+  color: #1e293b;
+}
+
+/* نوبار */
+.navbar-medical {
+  background: linear-gradient(135deg, #0d47a1 0%, #1976d2 60%, #00acc1 100%);
+  box-shadow: 0 8px 24px rgba(13, 71, 161, 0.25);
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+
+.navbar-medical .navbar-brand {
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: #fff !important;
+}
+
+.navbar-medical .nav-link {
+  color: rgba(255, 255, 255, 0.88) !important;
+  font-weight: 500;
+  padding: 0.4rem 0.7rem !important;
+  border-radius: 10px;
+  transition: all 0.2s;
+}
+
+.navbar-medical .nav-link:hover {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* هرو صفحه اصلی */
+.hero {
+  background: linear-gradient(135deg, #0d47a1 0%, #1976d2 55%, #00acc1 100%);
+  border-radius: 24px;
+  color: #fff;
+  padding: 3rem 2rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--med-card-shadow);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  top: -100px;
+  left: -80px;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  bottom: -70px;
+  right: 10%;
+}
+
+.hero h1 {
+  font-weight: 800;
+}
+
+.hero p {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.hero .form-control,
+.hero .form-select {
+  border-radius: 12px;
+  border: none;
+  padding: 0.65rem 1rem;
+}
+
+/* کارت‌ها */
+.card {
+  border: none;
+  border-radius: 18px;
+  box-shadow: var(--med-card-shadow);
+}
+
+.card-hover {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+}
+
+/* دکمه‌ها */
+.btn {
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #1565c0, #00acc1);
+  border: none;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-outline-success {
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+/* ساعت‌های نوبت */
+.slot-btn {
+  min-width: 76px;
+  border-radius: 12px !important;
+  font-weight: 700;
+}
+
+/* جدول‌ها */
+.table {
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 0;
+}
+
+.table thead th {
+  background: #e8eef6;
+  color: #0d47a1;
+  font-weight: 700;
+  border: none;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  vertical-align: middle;
+}
+
+/* تیتر صفحه */
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.2rem;
+}
+
+.page-head h1 {
+  font-weight: 800;
+  color: var(--med-blue);
+  margin: 0;
+}
+
+/* آواتار پزشک */
+.avatar-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1565c0, #00acc1);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+/* باکس آمار داشبورد */
+.stat-card {
+  border-radius: 18px;
+  padding: 1.2rem;
+  color: #fff;
+  box-shadow: var(--med-card-shadow);
+}
+
+.stat-card.blue {
+  background: linear-gradient(135deg, #1565c0, #42a5f5);
+}
+
+.stat-card.teal {
+  background: linear-gradient(135deg, #00897b, #26c6da);
+}
+
+.stat-card .num {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.stat-card .label {
+  opacity: 0.9;
+  font-size: 0.9rem;
+}
+
+/* فرم‌ها */
+.form-control,
+.form-select {
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--med-light);
+  box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.15);
+}
+
+.form-card {
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.form-card .card-header {
+  background: linear-gradient(135deg, #0d47a1, #00acc1);
+  color: #fff;
+  font-weight: 700;
+  padding: 1rem 1.5rem;
+  border: none;
+}
+
+/* پیام‌ها */
+.alert {
+  border-radius: 14px;
+  border: none;
+  box-shadow: var(--med-card-shadow);
+}
+
+/* فوتر */
+.footer {
+  margin-top: 3rem;
+  padding: 1.5rem 0;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.9rem;
+  border-top: 1px solid #e2e8f0;
+}
