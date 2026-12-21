@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load jalali_tags %}
+
+{% block title %}داشبورد من{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="h4">👤 داشبورد من</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'doctors:list' %}" class="btn btn-sm btn-primary">+ رزرو نوبت جدید</a>
+    <a href="{% url 'appointments:my_appointments' %}" class="btn btn-sm btn-outline-primary">نوبت‌های من</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card blue">
+      <div class="num">{{ upcoming_count|fa_digits }}</div>
+      <div class="label">نوبت پیش رو</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card teal">
+      <div class="num">{{ completed_count|fa_digits }}</div>
+      <div class="label">ویزیت انجام‌شده</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card" style="background:linear-gradient(135deg,#c62828,#ef5350)">
+      <div class="num">{{ cancelled_count|fa_digits }}</div>
+      <div class="label">نوبت لغوشده</div>
+    </div>
+  </div>
+</div>
+
+{% if next_appointment %}
+<div class="card mb-4" style="border-right:4px solid #1565c0">
+  <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <div class="fw-bold">⏭ نوبت بعدی شما</div>
+      <div class="mt-1">{{ next_appointment.doctor }} — {{ next_appointment.doctor.specialty.name }}</div>
+      <div class="small text-muted mt-1">
+        📅 {{ next_appointment.appointment_date|jalali_full|fa_digits }}
+        ساعت {{ next_appointment.start_time|time:"H:i"|fa_digits }}
+      </div>
+    </div>
+    {% if next_appointment.can_cancel %}
+      <a class="btn btn-outline-danger btn-sm" href="{% url 'appointments:cancel' next_appointment.pk %}">لغو نوبت</a>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info">نوبت پیش رویی نداری. <a href="{% url 'doctors:list' %}">رزرو نوبت</a></div>
+{% endif %}
+
+{% if recent_doctors %}
+<h2 class="h6 mb-3">🕘 پزشک‌هایی که اخیراً دیده‌ای</h2>
+<div class="row g-2 mb-3">
+  {% for item in recent_doctors %}
+    <div class="col-6 col-md-3">
+      <a href="{% url 'doctors:detail' item.pk %}" class="text-decoration-none">
+        <div class="card card-hover p-3 text-center h-100">
+          <div class="fw-bold text-dark small">{{ item }}</div>
+          <div class="small text-muted">{{ item.specialty.name }}</div>
+        </div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

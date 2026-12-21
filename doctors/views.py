@@ -1,11 +1,18 @@
 import logging
 
 from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.decorators import doctor_profile_required, doctor_required
+from accounts.decorators import (
+    doctor_permission_required,
+    doctor_profile_permission_required,
+)
 from appointments.models import Appointment, Review
 from appointments.services import get_free_slots
 
@@ -57,14 +64,26 @@ def home(request):
 
 def doctor_list(request):
     form = DoctorSearchForm(request.GET or None)
-    doctors = DoctorProfile.objects.bookable().with_avg_rating()
+    doctors_qs = DoctorProfile.objects.bookable().with_avg_rating()
     q_value = ""
     specialty_obj = None
     if form.is_valid():
         q_value = form.cleaned_data.get("q", "") or ""
         specialty_obj = form.cleaned_data.get("specialty")
-        doctors = doctors.search(q=q_value, specialty=specialty_obj)
-    result_count = doctors.count()
+        doctors_qs = doctors_qs.search(q=q_value, specialty=specialty_obj)
+
+    doctors_qs = doctors_qs.order_by("user__last_name", "user__first_name")
+    result_count = doctors_qs.count()
+
+    paginator = Paginator(doctors_qs, 6)
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
+    get_params = request.GET.copy()
+    if "page" in get_params:
+        del get_params["page"]
+    querystring = get_params.urlencode()
+
     if request.GET:
         request.session["last_search"] = {
             "q": q_value,
@@ -77,13 +96,64 @@ def doctor_list(request):
     logger.info(f"doctor search q='{q_value}' specialty={specialty_obj} results={result_count}")
     response = render(request, "doctors/doctor_list.html", {
         "form": form,
-        "doctors": doctors,
+        "doctors": page_obj,
+        "page_obj": page_obj,
+        "querystring": querystring,
+        "total_count": result_count,
         "last_search": last_search,
         "list_visits": visits,
         "recent_doctors": recent_doctors,
     })
     response.set_cookie("doctor_list_visits", visits, max_age=COOKIE_MAX_AGE, samesite="Lax")
     return response
+
+
+def doctor_search_api(request):
+    q_value = request.GET.get("q", "").strip()
+    specialty_id = request.GET.get("specialty") or ""
+    page_number = request.GET.get("page", 1)
+
+    doctors_qs = DoctorProfile.objects.bookable().with_avg_rating()
+
+    if q_value:
+        for term in q_value.split():
+            doctors_qs = doctors_qs.filter(
+                Q(user__first_name__icontains=term)
+                | Q(user__last_name__icontains=term)
+            )
+
+    if specialty_id:
+        try:
+            doctors_qs = doctors_qs.filter(specialty_id=int(specialty_id))
+        except (ValueError, TypeError):
+            pass
+
+    doctors_qs = doctors_qs.order_by("user__last_name", "user__first_name")
+    paginator = Paginator(doctors_qs, 6)
+    page_obj = paginator.get_page(page_number)
+
+    results = []
+    for doctor in page_obj:
+        rating = getattr(doctor, "avg_rating", None)
+        results.append({
+            "id": doctor.pk,
+            "name": str(doctor),
+            "specialty": doctor.specialty.name,
+            "address": doctor.clinic_address[:80],
+            "fee": int(doctor.visit_fee),
+            "rating": round(float(rating), 1) if rating is not None else None,
+            "initial": (doctor.user.first_name[:1] if doctor.user.first_name else "پ"),
+            "url": reverse("doctors:detail", args=[doctor.pk]),
+        })
+
+    return JsonResponse({
+        "results": results,
+        "page": page_obj.number,
+        "num_pages": paginator.num_pages,
+        "has_next": page_obj.has_next(),
+        "has_previous": page_obj.has_previous(),
+        "total": paginator.count,
+    })
 
 
 def doctor_detail(request, pk):
@@ -109,7 +179,7 @@ def doctor_detail(request, pk):
     return response
 
 
-@doctor_profile_required
+@doctor_profile_permission_required("appointments.view_appointment")
 def dashboard(request):
     doctor = request.doctor
     base = Appointment.objects.for_doctor(doctor)
@@ -128,7 +198,7 @@ def dashboard(request):
     })
 
 
-@doctor_required
+@doctor_permission_required("doctors.change_doctorprofile")
 def profile_edit(request):
     profile = getattr(request.user, "doctor_profile", None)
     if profile is None:
@@ -144,7 +214,7 @@ def profile_edit(request):
     return render(request, "form_page.html", {"form": form, "title": "مشخصات و تخصص پزشک", "submit_label": "ذخیره"})
 
 
-@doctor_profile_required
+@doctor_profile_permission_required("doctors.view_doctoravailability")
 def schedule(request):
     doctor = request.doctor
     availabilities = DoctorAvailability.objects.for_doctor(doctor).order_by("weekday", "start_time")
@@ -155,7 +225,7 @@ def schedule(request):
     })
 
 
-@doctor_profile_required
+@doctor_profile_permission_required("doctors.add_doctoravailability")
 def availability_create(request):
     form = DoctorAvailabilityForm(request.POST or None, instance=DoctorAvailability(doctor=request.doctor))
     if request.method == "POST":
@@ -171,7 +241,7 @@ def availability_create(request):
 
 
 @require_POST
-@doctor_profile_required
+@doctor_profile_permission_required("doctors.delete_doctoravailability")
 def availability_delete(request, pk):
     obj = get_object_or_404(DoctorAvailability.objects.for_doctor(request.doctor), pk=pk)
     obj.delete()
@@ -180,7 +250,7 @@ def availability_delete(request, pk):
     return redirect("doctors:schedule")
 
 
-@doctor_profile_required
+@doctor_profile_permission_required("doctors.add_doctortimeoff")
 def timeoff_create(request):
     form = DoctorTimeOffForm(request.POST or None, instance=DoctorTimeOff(doctor=request.doctor))
     if request.method == "POST":
@@ -196,7 +266,7 @@ def timeoff_create(request):
 
 
 @require_POST
-@doctor_profile_required
+@doctor_profile_permission_required("doctors.delete_doctortimeoff")
 def timeoff_delete(request, pk):
     obj = get_object_or_404(DoctorTimeOff.objects.for_doctor(request.doctor), pk=pk)
     obj.delete()

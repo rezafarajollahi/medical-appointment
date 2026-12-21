@@ -5,13 +5,25 @@
   <div class="position-relative" style="z-index:1">
     <h1 class="h2 mb-2">نوبت دکتر، بدون صف و تلفن 📅</h1>
     <p class="mb-4">پزشک موردنظرت رو پیدا کن، زمان آزاد رو ببین و در کمتر از یک دقیقه نوبت بگیر.</p>
-    <form method="get" action="{% url 'doctors:list' %}" class="row g-2">
+    <form id="home-search-form" method="get" action="{% url 'doctors:list' %}" class="row g-2">
       <div class="col-md-5">{{ form.q }}</div>
       <div class="col-md-4">{{ form.specialty }}</div>
       <div class="col-md-3 d-grid">
-        <button class="btn btn-light fw-bold">🔍 جستجو</button>
+        <button class="btn btn-light fw-bold" type="submit">🔍 جستجو</button>
       </div>
     </form>
+    <small class="text-white-50">با تایپ کردن، نتایج زنده پایین نمایش داده می‌شود.</small>
+  </div>
+</div>
+
+<div id="home-live-wrap" style="display:none;">
+  <div class="page-head">
+    <h2 class="h5">🔍 نتایج زنده</h2>
+    <span id="home-count" class="small text-muted"></span>
+  </div>
+  <div id="home-results" class="row g-3 mb-2"></div>
+  <div class="text-center mb-4">
+    <a id="home-view-all" href="{% url 'doctors:list' %}" class="btn btn-sm btn-outline-primary">مشاهده همه در صفحه پزشکان</a>
   </div>
 </div>
 
@@ -79,4 +91,84 @@
     </div>
   </div>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  var form = document.getElementById("home-search-form");
+  if (!form) return;
+  var qInput = form.querySelector('input[name="q"]');
+  var specInput = form.querySelector('select[name="specialty"]');
+  var wrap = document.getElementById("home-live-wrap");
+  var resultsDiv = document.getElementById("home-results");
+  var countSpan = document.getElementById("home-count");
+  var viewAll = document.getElementById("home-view-all");
+  var API_URL = "{% url 'doctors:api_search' %}";
+  var LIST_URL = "{% url 'doctors:list' %}";
+
+  function toFa(s) {
+    return String(s).replace(/[0-9]/g, function(d) { return "۰۱۲۳۴۵۶۷۸۹"[d]; });
+  }
+
+  function cardHtml(d) {
+    var rating = "";
+    if (d.rating !== null && d.rating !== undefined) {
+      rating = "<div class='small'><span class='text-warning'>★</span> " + toFa(d.rating) + " از ۵</div>";
+    }
+    return "<div class='col-6 col-md-4'>" +
+      "<div class='card card-hover h-100 p-3 text-center'>" +
+        "<div class='avatar-circle mx-auto mb-2' style='width:48px;height:48px;font-size:1.1rem;'>" + d.initial + "</div>" +
+        "<div class='fw-bold small'>" + d.name + "</div>" +
+        "<div class='small text-muted'>" + d.specialty + "</div>" +
+        "<div class='small text-muted mb-2'>💰 " + toFa(d.fee) + " تومان</div>" +
+        rating +
+        "<a href='" + d.url + "' class='btn btn-sm btn-outline-primary mt-2'>مشاهده</a>" +
+      "</div>" +
+    "</div>";
+  }
+
+  function fetchHome() {
+    var q = qInput ? qInput.value.trim() : "";
+    var spec = specInput ? specInput.value : "";
+    if (!q && !spec) {
+      wrap.style.display = "none";
+      return;
+    }
+    var url = API_URL + "?q=" + encodeURIComponent(q) + "&specialty=" + encodeURIComponent(spec) + "&page=1";
+    fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}})
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        wrap.style.display = "block";
+        countSpan.textContent = toFa(data.total) + " پزشک یافت شد";
+        if (data.results.length === 0) {
+          resultsDiv.innerHTML = "<div class='col-12'><div class='alert alert-info text-center'>پزشکی پیدا نشد.</div></div>";
+        } else {
+          var html = "";
+          for (var i = 0; i < data.results.length; i++) {
+            html += cardHtml(data.results[i]);
+          }
+          resultsDiv.innerHTML = html;
+        }
+        var params = new URLSearchParams();
+        if (q) params.set("q", q);
+        if (spec) params.set("specialty", spec);
+        viewAll.href = LIST_URL + "?" + params.toString();
+      })
+      .catch(function() {
+        wrap.style.display = "block";
+        resultsDiv.innerHTML = "<div class='col-12'><div class='alert alert-danger text-center'>خطا در جستجو.</div></div>";
+      });
+  }
+
+  var timer = null;
+  if (qInput) {
+    qInput.addEventListener("input", function() {
+      clearTimeout(timer);
+      timer = setTimeout(fetchHome, 400);
+    });
+  }
+  if (specInput) {
+    specInput.addEventListener("change", fetchHome);
+  }
+});
+</script>
 {% endblock %}

@@ -14,6 +14,7 @@ from appointments.services import (
     model_weekday,
 )
 from doctors.models import DoctorAvailability, DoctorProfile, Specialty
+from accounts.groups import assign_user_to_group
 
 PASSWORD = "Test@12345"
 
@@ -70,6 +71,7 @@ class Command(BaseCommand):
         if created:
             user.set_password(PASSWORD)
             user.save()
+        assign_user_to_group(user)
         return user
 
     def _add_minutes(self, day, start, minutes):

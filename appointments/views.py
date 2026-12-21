@@ -5,9 +5,13 @@ from django.contrib import messages
 from django.db import IntegrityError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.decorators import doctor_profile_required, patient_required
+from accounts.decorators import (
+    doctor_profile_permission_required,
+    patient_permission_required,
+)
 from doctors.models import DoctorProfile
 
 from .forms import BookingForm, CancelForm, ReviewForm
@@ -33,7 +37,16 @@ def _get_cookie_int(request, name, default=0):
         return default
 
 
-@patient_required
+def _get_recent_doctors(request, limit=4):
+    ids = request.session.get("recently_viewed_doctors", [])[:limit]
+    if not ids:
+        return []
+    qs = DoctorProfile.objects.bookable().filter(pk__in=ids).select_related("user", "specialty")
+    by_id = {d.pk: d for d in qs}
+    return [by_id[i] for i in ids if i in by_id]
+
+
+@patient_permission_required("appointments.add_appointment")
 def book(request, doctor_id, date_str, time_str):
     doctor = get_object_or_404(
         DoctorProfile.objects.bookable().select_related("user", "specialty"),
@@ -83,14 +96,51 @@ def book(request, doctor_id, date_str, time_str):
     })
 
 
-@patient_required
+@patient_permission_required("appointments.view_appointment")
+def patient_dashboard(request):
+    today = timezone.localdate()
+    base = Appointment.objects.filter(patient=request.user)
+
+    upcoming_qs = base.filter(
+        appointment_date__gte=today,
+        status__in=[Appointment.Status.PENDING, Appointment.Status.CONFIRMED],
+    ).select_related("doctor__user", "doctor__specialty").order_by("appointment_date", "start_time")
+
+    upcoming_list = list(upcoming_qs[:5])
+    upcoming_count = base.filter(
+        appointment_date__gte=today,
+        status__in=[Appointment.Status.PENDING, Appointment.Status.CONFIRMED],
+    ).count()
+    completed_count = base.filter(status=Appointment.Status.COMPLETED).count()
+    cancelled_count = base.filter(status=Appointment.Status.CANCELLED).count()
+    total_count = base.count()
+
+    next_appointment = upcoming_list[0] if upcoming_list else None
+    if next_appointment:
+        next_appointment.can_cancel = can_cancel(next_appointment)
+
+    recent_doctors = _get_recent_doctors(request)
+    logger.debug(f"patient dashboard user={request.user.username} upcoming={upcoming_count}")
+
+    return render(request, "appointments/patient_dashboard.html", {
+        "upcoming_count": upcoming_count,
+        "completed_count": completed_count,
+        "cancelled_count": cancelled_count,
+        "total_count": total_count,
+        "next_appointment": next_appointment,
+        "upcoming_list": upcoming_list,
+        "recent_doctors": recent_doctors,
+    })
+
+
+@patient_permission_required("appointments.view_appointment")
 def my_appointments(request):
     appointments = list(Appointment.objects.for_patient(request.user))
     for appointment in appointments:
         appointment.can_cancel = can_cancel(appointment)
         appointment.can_review = (
-            appointment.status == Appointment.Status.COMPLETED
-            and not hasattr(appointment, "review")
+                appointment.status == Appointment.Status.COMPLETED
+                and not hasattr(appointment, "review")
         )
     last_booking_id = request.session.get("last_booking_id")
     bookings_this_session = request.session.get("bookings_this_session", 0)
@@ -110,7 +160,7 @@ def my_appointments(request):
     })
 
 
-@patient_required
+@patient_permission_required("appointments.change_appointment")
 def cancel(request, pk):
     appointment = get_object_or_404(Appointment.objects.for_patient(request.user), pk=pk)
     if not can_cancel(appointment):
@@ -139,7 +189,7 @@ def cancel(request, pk):
     })
 
 
-@patient_required
+@patient_permission_required("appointments.add_review")
 def review_create(request, pk):
     appointment = get_object_or_404(Appointment.objects.for_patient(request.user), pk=pk)
     if appointment.status != Appointment.Status.COMPLETED:
@@ -161,7 +211,7 @@ def review_create(request, pk):
     })
 
 
-@doctor_profile_required
+@doctor_profile_permission_required("appointments.view_appointment")
 def doctor_appointments(request):
     scope = request.GET.get("scope", request.session.get("doctor_scope", "upcoming"))
     base = Appointment.objects.for_doctor(request.doctor)
@@ -181,7 +231,7 @@ def doctor_appointments(request):
     })
 
 
-@doctor_profile_required
+@doctor_profile_permission_required("appointments.view_appointment")
 def doctor_appointment_detail(request, pk):
     appointment = get_object_or_404(
         Appointment.objects.for_doctor(request.doctor).select_related("patient"), pk=pk,
@@ -193,14 +243,14 @@ def doctor_appointment_detail(request, pk):
         "patient": patient,
         "patient_profile": getattr(patient, "patient_profile", None),
         "can_close": (
-            appointment.status == Appointment.Status.CONFIRMED
-            and has_started(appointment)
+                appointment.status == Appointment.Status.CONFIRMED
+                and has_started(appointment)
         ),
     })
 
 
 @require_POST
-@doctor_profile_required
+@doctor_profile_permission_required("appointments.change_appointment")
 def update_status(request, pk):
     appointment = get_object_or_404(Appointment.objects.for_doctor(request.doctor), pk=pk)
     new_status = request.POST.get("status")

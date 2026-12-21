@@ -33,7 +33,28 @@ class TimeInput(forms.TimeInput):
 
 
 class LoginForm(BootstrapFormMixin, AuthenticationForm):
-    pass
+    def clean(self):
+        username = self.cleaned_data.get("username")
+        password = self.cleaned_data.get("password")
+
+        if username and password:
+            try:
+                user = User.objects.get_by_natural_key(username)
+            except User.DoesNotExist:
+                user = None
+
+            if (
+                user is not None
+                and not user.is_active
+                and user.check_password(password)
+            ):
+                raise forms.ValidationError(
+                    "حساب شما هنوز فعال نشده است. "
+                    "لطفا لینک فعال‌سازی ارسال شده به ایمیل را باز کنید.",
+                    code="inactive",
+                )
+
+        return super().clean()
 
 
 class SignUpForm(BootstrapFormMixin, UserCreationForm):

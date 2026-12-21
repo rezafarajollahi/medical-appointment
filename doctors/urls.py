@@ -6,6 +6,7 @@ app_name = "doctors"
 
 urlpatterns = [
     path("", views.doctor_list, name="list"),
+    path("api/search/", views.doctor_search_api, name="api_search"),
     path("<int:pk>/", views.doctor_detail, name="detail"),
     path("panel/", views.dashboard, name="dashboard"),
     path("panel/profile/", views.profile_edit, name="profile_edit"),

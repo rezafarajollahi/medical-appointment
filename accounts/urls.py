@@ -20,6 +20,7 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("signup/patient/", views.signup_patient, name="signup_patient"),
     path("signup/doctor/", views.signup_doctor, name="signup_doctor"),
+    path("activate/<uidb64>/<token>/", views.activate, name="activate"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("profile/", views.patient_profile_edit, name="patient_profile"),
 ]
